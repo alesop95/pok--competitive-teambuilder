@@ -1,5 +1,5 @@
 ---
-generated-from-commit: 373419b
+generated-from-commit: 53bb69a
 generated-from-branch: main
 covers-paths:
   - src/pkmnData.ts
@@ -10,7 +10,7 @@ covers-paths:
   - src/showdown.ts
   - src/browserDataSource.ts
   - web/**
-last-verified-commit: 61690d5
+last-verified-commit: cc54f9c
 stato: in corso
 source-doc: pokemon-champions-team-builder-spec.md
 ---

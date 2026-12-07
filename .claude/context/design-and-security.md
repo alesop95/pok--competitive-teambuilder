@@ -1,10 +1,10 @@
 ---
-generated-from-commit: 373419b
+generated-from-commit: 53bb69a
 generated-from-branch: main
 generated-date: 2026-06-19
 covers-paths:
   - src/**
-last-verified-commit: 61690d5
+last-verified-commit: cc54f9c
 source-doc: pokemon-champions-team-builder-spec.md
 ---
 
