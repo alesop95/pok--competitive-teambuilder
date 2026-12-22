@@ -33,3 +33,9 @@ Fuori dalle sequenze operative lo stile discorsivo resta quello di `interaction-
 È una decisione d'uso, non un file da installare: si registra come ADR nel progetto che la adotta, così la sessione successiva la trova scritta invece di doverla dedurre dal tono. Il pacchetto non porta strumenti e non pesa sul budget degli instruction file.
 
 Formula consigliata per l'ADR: durante una sequenza operativa si consegna un micro-passo per volta con l'output atteso; ogni passo porta quanto basta a deciderlo, e se è una scelta porta le alternative con il rischio di ciascuna e una raccomandazione; il dettaglio va nei documenti versionati nello stesso giro.
+
+## Come si verifica l'adozione
+
+La ricetta comune dichiara `tipo: normativo` e nessun file da installare. Il registro del progetto conserva `riscontro_normativo` con `percorso` relativo al progetto e `titolo` dell'ADR. Il verificatore richiede un file esistente e un titolo Markdown che contenga il riferimento; una citazione nel testo non basta. Il rapporto distingue `normativa-documentata` da `normativa-da-documentare`. Una ricetta con file richiesti resta soggetta alla verifica dell'istanza: un elenco vuoto nel registro non la trasforma in una norma.
+
+Il controllo misura la presenza della decisione scritta. L'applicazione della modalità durante una procedura si verifica osservando la procedura stessa.

@@ -33,3 +33,9 @@ Poi, e questa è la parte che conta più dello strumento, si aggancia alla regol
 ## Quando offrirlo
 
 Al gate, insieme agli altri pacchetti, in qualunque progetto che tenga un registro cronologico del lavoro. Non ha senso dove quel registro non esiste, e in quel caso la domanda precedente è se serva.
+
+## Registrare la chiusura osservata
+
+Quando il lavoro comincia un giorno e il proprietario conclude commit e push in un altro, il riscontro della chiusura ha una voce datata propria. Le verifiche aggiunte nel corpo di una voce precedente non cambiano la data che un sensore basato sulle intestazioni riconosce. La voce iniziale si conserva; il nuovo riscontro indica commit, perimetro e prove effettivamente osservati e distingue data dell’osservazione da data della registrazione se differiscono.
+
+Una data recente senza quei riferimenti farebbe soltanto tacere il sensore. Il confronto cronologico rileva un ritardo e non certifica che ogni modifica di ogni commit sia spiegata. Le attività concluse escono dall’agenda attiva conservando registro operativo, timeline e spiegazione tecnico-didattica; una sospensione si distingue dal completamento e non produce un risultato mai osservato.

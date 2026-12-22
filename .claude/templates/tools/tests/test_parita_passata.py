@@ -64,7 +64,8 @@ class ParitaNellaPassata(unittest.TestCase):
             self.assertIn(atteso, scritti, uscita)
             self.assertTrue((self.prj / atteso).is_file(), atteso)
         hooks = json.loads((self.prj / ".codex/hooks.json").read_text(encoding="utf-8"))["hooks"]
-        self.assertEqual(sorted(hooks), ["PreToolUse", "SessionStart"])
+        # dal 2026-12-21 la passata fonde anche l'aggancio a memoria-sessione, su PostToolUse e Stop
+        self.assertEqual(sorted(hooks), ["PostToolUse", "PreToolUse", "SessionStart", "Stop"])
         prima = self.fotografia()
         esiti2, uscita2 = self.corsa("seconda")
         azionabili = [e for e in esiti2 if e["esito"] in ("NUOVO", "VECCHIO", "MERGE", "SUPERATO", "RIMOSSO", "SPOSTATO", "CONFLITTO")]

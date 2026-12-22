@@ -64,7 +64,12 @@ def ultima_voce_worklog():
 
 
 def commit_dopo(data):
-    """(sha, data, soggetto, file toccati) dei commit piu' recenti della data data."""
+    """(sha, data, soggetto, file toccati) dei commit piu' recenti della data data.
+
+    Un repository senza ancora nessun commit non ha lavoro atterrato da confrontare: git log
+    esce con 128 e il controllo cadeva prima del primo commit, che e' proprio quello da fare."""
+    if subprocess.run(["git", "rev-parse", "--verify", "-q", "HEAD"], capture_output=True).returncode:
+        return []
     grezzo = git("log", "--since", data + " 00:00", "--pretty=format:%h|%ad|%s", "--date=short")
     fuori = []
     for riga in grezzo.strip().split("\n"):

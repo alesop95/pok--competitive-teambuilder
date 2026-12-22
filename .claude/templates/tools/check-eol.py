@@ -86,6 +86,10 @@ def candidati(radice: Path):
     # generato, copiato tale e quale: md-unwrap non la riformatta, e per la stessa ragione
     # non se ne pretende la coerenza delle fini riga, che appartiene alla fonte.
     marcate = {m.parent for m in radice.rglob(".md-unwrap-ignore")}
+    # Un repository annidato, cioe' un sottomodulo o un clone con il proprio .git (che nel
+    # sottomodulo e' un file e non una cartella), ha storia e controlli propri: le sue fini riga
+    # appartengono a quel repository, non a questo. L-005 di un progetto istanziato, 2026-12-16.
+    marcate |= {g.parent for g in radice.rglob(".git") if g.is_file() and g.parent != radice}
     for p in sorted(radice.rglob("*")):
         # Prima i filtri sul nome, che non toccano il disco: una cartella esclusa puo'
         # contenere voci che il sistema rifiuta di leggere, come i collegamenti di un

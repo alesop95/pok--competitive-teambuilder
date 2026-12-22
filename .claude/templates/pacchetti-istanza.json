@@ -4,10 +4,39 @@
   "ricette": {
     "anonymization": {
       "file": [
-        {"origine": ".claude/templates/anonymization/tools/Test-Anonymization.py", "destinazione": "tools/Test-Anonymization.py"},
-        {"origine": ".claude/templates/anonymization/rules/anonymization.md", "destinazione": ".claude/rules/anonymization.md"},
-        {"origine": ".claude/templates/anonymization/norme/anonymization.md", "destinazione": ".claude/norme/anonymization.md"}
+        {
+          "origine": ".claude/templates/anonymization/tools/Test-Anonymization.py",
+          "destinazione": "tools/Test-Anonymization.py"
+        },
+        {
+          "origine": ".claude/templates/anonymization/rules/anonymization.md",
+          "destinazione": ".claude/rules/anonymization.md"
+        },
+        {
+          "origine": ".claude/templates/anonymization/norme/anonymization.md",
+          "destinazione": ".claude/norme/anonymization.md"
+        }
       ]
+    },
+    "documentazione-didattica": {
+      "file": [
+        {
+          "origine": ".claude/templates/documentazione-didattica/tools/lint-didattica.py",
+          "destinazione": "tools/lint-didattica.py"
+        },
+        {
+          "origine": ".claude/templates/documentazione-didattica/tools/indice-refactor.py",
+          "destinazione": "tools/indice-refactor.py"
+        },
+        {
+          "origine": ".claude/templates/documentazione-didattica/tools/proponi-covers-paths.py",
+          "destinazione": "tools/proponi-covers-paths.py"
+        }
+      ]
+    },
+    "micro-passi": {
+      "tipo": "normativo",
+      "file": []
     }
   }
 }

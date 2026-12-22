@@ -96,6 +96,8 @@ La prescrizione è un gesto, non una regola da ricordare. Quando una prova di in
 
 Il corollario che vale oltre il caso: **una prova di interazione andrebbe vista fallire per il motivo giusto, non solo fallire.** La non vacuità chiede di vederla rossa prima della correzione; questo aggiunge che il messaggio con cui è rossa va letto, perché due cause diverse producono lo stesso rosso.
 
+Un caso dello stesso genere, salito il 2026-12-09 da un progetto istanziato (L-095): una prova end-to-end sceglieva un ramo con un conteggio che non aspetta, «se il pulsante di creazione c'è, lo premo», subito dopo una navigazione. Il pulsante non era ancora disegnato, il ramo saltava il clic, e la prova cadeva più avanti dicendo che l'elemento creato non c'era, cioè come cadrebbe se la creazione fosse rotta. In stesura era passata perché i dati di una corsa precedente rendevano il ramo superfluo; la CI, che parte da vuoto, l'ha fatta cadere. Ne discendono due gesti. Prima di scegliere un ramo si aspetta l'elemento in uno qualunque dei suoi stati possibili, con un'asserzione che attende, e solo dopo se ne legge lo stato. E una prova end-to-end nuova si esegue almeno una volta da dati vuoti prima di dirla verde, perché lo stato lasciato da una corsa precedente è una fixture comoda che nessuno ha scelto.
+
 ## Un guasto per dimenticanza non si coglie con una prova sul comportamento
 
 Prima di scrivere le prove di una funzione conviene chiedersi **in che modo si guasterà**, perché ci sono due specie di guasto e vogliono due specie di prova.
@@ -121,6 +123,10 @@ Il verso opposto esiste, e prima di cercare il difetto va escluso. Caso osservat
 Caso osservato, in una sola verifica dal vivo divisa in tre giri. Al primo giro un contatore diceva "1 risultati": corretti i due testi visibili in quella schermata. Al terzo giro un avviso diceva "applicata a 1 invitati", e altri sei testi dello stesso componente avevano lo stesso difetto, che nessuno aveva cercato; insieme è emerso anche il caso dello zero. Ogni giro di verifica ne ha trovato un pezzo, perché la correzione seguiva lo schermo invece che la forma.
 
 La regola: quando un difetto ha una forma riconoscibile, cioè un plurale con il numero, un percorso relativo, un testo scritto fuori dalle traduzioni, un colore scritto a mano, prima di chiuderlo si elencano tutte le occorrenze di quella forma nel perimetro toccato, con uno strumento e non a memoria, e si correggono insieme. Si dichiara il perimetro dell'elenco, come per ogni misura. Una verifica dal vivo trova un'occorrenza per volta, e a quella velocità le occorrenze restanti arrivano all'utente.
+
+## Verificare gli effetti delle letture sugli ambienti attivi
+
+Prima di usare una richiesta HTTP in un preflight in sola lettura, seguire il gestore e il servizio invocato fino agli effetti sul sistema. Una lista esposta con GET può sincronizzare uno stato esterno o aggiornare una scadenza mentre risponde. Scegliere una lettura che recuperi i soli dati necessari e annotare nella ricevuta gli endpoint interrogati. Se il collaudo richiede di esercitare la sincronizzazione, eseguirla come passo a parte e osservare lo stato prima e dopo.
 
 ## In una verifica manuale si marca quale passo è quello discriminante
 
@@ -153,6 +159,12 @@ Aggiunto dopo che anche la prescrizione qui sopra è stata applicata e la verifi
 Una precondizione porta perciò un quarto elemento oltre al gesto, al luogo e alla proprietà: **dove si osserva quella proprietà**, con lo stesso grado di precisione del luogo del risultato. Se la risposta è che non si osserva da nessuna parte, il passo non è verificabile come scritto e la sequenza deve dire cosa fare al suo posto, per esempio leggere il dato alla fonte invece che nell'interfaccia, oppure costruire deliberatamente un record che abbia la proprietà voluta.
 
 Il caso ha portato con sé una seconda osservazione, più banale e altrettanto costosa. Fra la scrittura della sequenza e la sua esecuzione era passato un giorno, e **i dati reali erano cambiati**: un record confermato in meno, e la categoria che il passo nominava passata da uno a zero. I numeri attesi scritti nella casella non corrispondevano più, e senza il modo di osservare la precondizione non c'era modo di dire se lo scostamento fosse il dato che si era mosso o il codice che sbagliava. Ne discende che una sequenza manuale scritta su dati vivi dichiara **la data della fotografia** da cui i numeri attesi provengono, e che l'invariante, cioè la relazione fra i numeri, vale più dei numeri stessi: la somma delle categorie deve fare il totale, qualunque sia il totale di oggi.
+
+## Rileggere il dato persistito fra preparazione e avvio
+
+In un collaudo a più richieste, individuare nel percorso ordinario dell'interfaccia quale passaggio rende persistente il dato che sarà riletto nella fase successiva. Riprodurre il passaggio, conservare l'identificativo dell'oggetto creato e rileggere il dato da quell'oggetto attraverso l'applicazione prima di avviare operazioni con costi o effetti esterni. Per un file, confrontare l'impronta dei byte. Il caso di controllo deve fermarsi prima dell'avvio se la finalizzazione è stata omessa, l'impronta è cambiata o la lettura restituisce un oggetto diverso. Dopo un errore, rileggere lo stato della stessa operazione prima di ripetere una richiesta con effetti.
+
+Una fase di analisi era riuscita usando il file nel corpo della richiesta. L'automazione aveva saltato il salvataggio successivo eseguito dall'interfaccia, così l'avvio ha ricevuto un insieme vuoto di file. Il risultato della preparazione e la rilettura del file persistito sono due riscontri distinti. Nelle ricevute di script composti, usare un campo separato per l'impronta di ogni script eseguito. Una funzione ereditata che riscrive il campo generico può altrimenti attribuire la ricevuta al solo componente di base.
 
 ## Prima di estendere un campo, si contano i suoi lettori e la sua popolazione
 
@@ -665,3 +677,13 @@ Le console dei registri aprono una ricerca su un intervallo predefinito breve, s
 Uno strumento che costruisce comandi per una riga di comando esterna e si prova con un esecutore finto resta verde anche quando passa un argomento che il programma rifiuta. Caso di un progetto istanziato (L-071, 2026-12-03): il login di `gcloud` riceveva `--update-adc=false`, ma `--update-adc` è un interruttore che non prende valori; `gcloud` usciva con 2, il browser non si apriva, e l'autotest restava verde perché il finto accettava qualunque cosa.
 
 La prova che lo vede passa ogni comando costruito dallo strumento al programma installato con `--help`, in una configurazione vuota e usa e getta: molte righe di comando, `gcloud` compreso, analizzano gli argomenti prima di stampare l'aiuto ed escono con un errore su uno sbagliato, senza leggere né scrivere credenziali. I comandi stanno in costanti o funzioni condivise fra lo strumento e la prova, così la prova esercita gli stessi argomenti e non una loro copia. La prova si salta, dicendolo, solo dove il programma non è installato; e si verifica che cada rimettendo in memoria l'argomento sbagliato.
+
+## Fonti, spoglio, consegne e selezione dei file
+
+Per verifiche su identità e copertura delle fonti, ripresa dello spoglio, anteprime, archivi di prove, riferimenti comuni o configurazioni che selezionano file, consultare [FONTI-E-ARTEFATTI.md](FONTI-E-ARTEFATTI.md). Contiene le controprove dei contratti distinti e della selezione Git; si carica quando il caso li richiede.
+
+## Una revisione umana cambia il residuo, non prova da sola efficacia
+
+Una revisione del committente può cambiare gli stati di un questionario senza aggiornare le note che descrivono lavoro futuro. Prima di stimare si impronta la nuova fonte, si riconciliano gli identificativi della base concordata e si estraggono i soli stati residui dalla revisione indicata come corrente. Si conservano separatamente stato dichiarato, prove disponibili e lavoro stimato: la dichiarazione di efficacia non crea prove operative; una lacuna documentale non autorizza a reintrodurre automaticamente nel preventivo tutti i controlli esclusi dal nuovo perimetro. Le discrepanze entrano in un registro di riesame e gli eventuali interventi aggiuntivi sono motivati. Il lavoro comune si conta una volta sola e le ore-persona si distinguono dal calendario quando operano più collaboratori con i propri agenti.
+
+Nel caso osservato una base di venti righe ha conservato quattro stati residui nella revisione di riunione, mentre le altre sedici sono state dichiarate efficaci mantenendo note future. Il confronto delle celle e la provenienza delle versioni hanno permesso di ricalcolare solo il residuo, conservando i riscontri e le contraddizioni senza trasformarli in sedici nuovi progetti. La prova del metodo verifica insieme appartenenza al perimetro, transizioni di stato e mancata equivalenza fra dichiarazione e collaudo.

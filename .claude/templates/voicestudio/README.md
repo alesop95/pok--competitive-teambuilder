@@ -2,6 +2,10 @@
 
 > Pacchetto opzionale del sistema di progetto. Porta dentro il progetto il riconoscimento vocale e la sintesi vocale in locale, appoggiandosi a VoiceStudio, che è una applicazione esterna e resta tale: il pacchetto non la contiene e non la installa, ne descrive l'allestimento, ne fissa i due punti di contatto con il sistema di progetto e istanzia lo strumento che li usa.
 
+## Rapporto con il tool locale già installato
+
+La norma di sistema `fonti-non-recuperabili/RIFERIMENTO.md`, sezione «Trascrizione locale: strumento comune e dati separati», fa partire dal tool di macchina già disponibile. Questo pacchetto è un’alternativa quando manca quella capacità, non un secondo servizio da installare perché il progetto è aziendale o privato. CLI e moduli del tool possono essere riusati da un adattatore; originali, configurazione, cache di contenuto e risultati restano separati per progetto.
+
 ## Che problema risolve, e perché non è quello che sembra
 
 Il problema che questo pacchetto risolve non è "generare voce", che è una capacità cercata da chi produce audio e ignorata da tutti gli altri. È il rovescio, e riguarda ogni progetto che raccolga fonti: la norma `.claude/skills/fonti-non-recuperabili/RIFERIMENTO.md` prescrive che per una fonte video la forma utile non sia il video ma la sua trascrizione, e indica due vie, i sottotitoli automatici dove esistono e il riconoscimento vocale dove non esistono. Della prima via il sistema aveva già lo strumento, cioè `vtt-to-text.py` del pacchetto `community-sources`; della seconda aveva soltanto la frase "costa molto più tempo", che è il modo in cui una prescrizione si trasforma in una fonte catalogata come non letta.

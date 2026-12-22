@@ -132,3 +132,9 @@ Divergono più spesso di quanto ci si aspetti, e sempre nella stessa direzione. 
 Due conseguenze pratiche. Gli estratti del codice di allora si prendono dai commit, con `git show <commit>^:<file>` per la versione precedente, e mai dalla memoria o dal testo delle fonti scritte dopo. E le correzioni alle fonti non restano nella scheda: si scrivono come nota datata sotto la voce del registro che correggono, perché è lì che la prossima persona leggerà.
 
 Un'ultima cautela, che nel progetto di origine è emersa subito. Il codice dei primi giorni contiene spesso dati personali veri, come un conto corrente o un numero di telefono, scritti come costanti prima che qualcuno pensasse di spostarli. Una scheda che riporta quel codice li sostituisce con segnaposto, anche se stanno nella storia del repository, perché una scheda è fatta per essere letta e ripresa altrove.
+
+## Verificare l’istanza eseguita
+
+L’adozione della pratica e la presenza del modello non provano che il controllo venga eseguito. La ricetta documentazione-didattica dichiara i tre strumenti nativi sotto tools; il progetto configura tools/didattica.json e verifica che la propria chiusura invochi il linter. Eseguire il file nel pacchetto modello cambia la radice calcolata dallo script e può leggere file diversi da quelli del progetto.
+
+La data da-quando indica da quando si pretende la dichiarazione formale nella nuova istanza: si documenta separatamente dalla precedente adozione della pratica, senza dichiarare verificato il passato. I controlli delle schede, dei rimandi e delle promesse mantengono il proprio perimetro. Una prova con un file richiesto assente deve respingere la completezza dell’istanza; la verifica sul work-log reale deve riconoscere una dichiarazione mancante prima di confermare l’aggancio alla chiusura.

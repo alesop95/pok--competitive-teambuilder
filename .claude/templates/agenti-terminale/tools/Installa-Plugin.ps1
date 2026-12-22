@@ -33,7 +33,10 @@
   Percorso del file dei valori. Se manca, lo script non fa nulla e lo dice.
 
 .PARAMETER Verifica
-  Sola lettura: dice che cosa manca, non scrive e non installa.
+  Non installa e non modifica preferenze. La CLI puo' aggiornare le proprie cache.
+
+.PARAMETER AttesaSecondi
+  Limite della lettura dello stato Codex, inclusi i processi figli della sonda.
 
 .EXAMPLE
   .\Installa-Plugin.ps1 -Valori .\scripts\agenti-macchina.json -Verifica
@@ -45,11 +48,13 @@ param(
   [string]$Valori,
   [int[]]$Claude,
   [int[]]$Codex,
+  [ValidateRange(1, 120)][int]$AttesaSecondi = 15,
   [switch]$Verifica
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+$script:fallitiPlugin = 0
 
 function Nota($t, $c) { Write-Host $t -ForegroundColor $c }
 
@@ -109,31 +114,53 @@ function Presente-Claude($radice, $plugin) {
 }
 
 function Presente-Codex($radice, $plugin) {
-  $nome, $mercato = $plugin -split '@', 2
-  if (-not $mercato) { return $false }
-  return (Test-Path -LiteralPath (Join-Path $radice ("plugins\cache\{0}\{1}" -f $mercato, $nome)))
+  $lettore = Join-Path $PSScriptRoot 'codex-plugin-stato.py'
+  if (-not (Get-Command python -ErrorAction SilentlyContinue) -or -not (Test-Path -LiteralPath $lettore)) {
+    throw 'manca il lettore dello stato Codex oppure Python'
+  }
+  $out = & python $lettore --radice $radice --plugin $plugin --attesa $AttesaSecondi | Out-String
+  if ($LASTEXITCODE -ne 0) { throw 'stato Codex non verificabile: non si deduce dalla cache' }
+  $stato = $out | ConvertFrom-Json
+  if ($stato.stato -notin @('attivo', 'disabilitato', 'assente')) { throw 'risposta del lettore Codex non valida' }
+  return $stato.stato
 }
 
 function Applica($agente, $prefisso, $scelte, $elenco, $variabile, $comando, $argomentiBase) {
   if (-not $elenco) { return }
   if (-not (Get-Command $comando -ErrorAction SilentlyContinue)) {
     Nota ("  {0}: comando {1} non trovato, plugin non installati." -f $agente, $comando) 'DarkYellow'
+    $script:fallitiPlugin++
     return
   }
   foreach ($r in (Radici $prefisso $scelte)) {
     foreach ($plugin in @($elenco)) {
-      $presente = if ($agente -eq 'Claude') { Presente-Claude $r.FullName $plugin } else { Presente-Codex $r.FullName $plugin }
+      try {
+        $stato = if ($agente -eq 'Claude') { if (Presente-Claude $r.FullName $plugin) { 'attivo' } else { 'assente' } } else { Presente-Codex $r.FullName $plugin }
+      }
+      catch {
+        Nota ("  {0}: {1} non verificabile: {2}" -f $r.Name, $plugin, $_.Exception.Message) 'Red'
+        $script:fallitiPlugin++
+        continue
+      }
+      if ($stato -eq 'disabilitato') {
+        Nota ("  {0}: {1} presente ma disabilitato; scelta conservata." -f $r.Name, $plugin) 'Yellow'
+        $script:fallitiPlugin++
+        continue
+      }
+      $presente = $stato -eq 'attivo'
       if ($presente) { Nota ("  {0}: {1} presente" -f $r.Name, $plugin) 'DarkGray'; continue }
-      if ($Verifica) { Nota ("  {0}: {1} MANCA" -f $r.Name, $plugin) 'Yellow'; continue }
+      if ($Verifica) { Nota ("  {0}: {1} MANCA" -f $r.Name, $plugin) 'Yellow'; $script:fallitiPlugin++; continue }
       $prima = [Environment]::GetEnvironmentVariable($variabile, 'Process')
       try {
         [Environment]::SetEnvironmentVariable($variabile, $r.FullName, 'Process')
         $tutti = @($argomentiBase) + @($plugin)
         & $comando @tutti | Out-Null
-        if ($LASTEXITCODE -eq 0) { Nota ("  {0}: {1} installato" -f $r.Name, $plugin) 'Green' }
-        else { Nota ("  {0}: {1} NON installato, il gestore ha risposto con codice {2}" -f $r.Name, $plugin, $LASTEXITCODE) 'Red' }
+        if ($LASTEXITCODE -ne 0) { throw ('il gestore ha risposto con codice {0}' -f $LASTEXITCODE) }
+        $confermato = if ($agente -eq 'Claude') { Presente-Claude $r.FullName $plugin } else { (Presente-Codex $r.FullName $plugin) -eq 'attivo' }
+        if (-not $confermato) { throw 'il gestore e uscito con zero ma non risulta installato e attivo' }
+        Nota ("  {0}: {1} installato" -f $r.Name, $plugin) 'Green'
       }
-      catch { Nota ("  {0}: {1} NON installato: {2}" -f $r.Name, $plugin, $_.Exception.Message) 'Red' }
+      catch { Nota ("  {0}: {1} NON installato: {2}" -f $r.Name, $plugin, $_.Exception.Message) 'Red'; $script:fallitiPlugin++ }
       finally { [Environment]::SetEnvironmentVariable($variabile, $prima, 'Process') }
     }
   }
@@ -144,3 +171,5 @@ if ($plugin) {
   Applica 'Claude' '.claude-account' $Claude (Proprieta $plugin 'claude') 'CLAUDE_CONFIG_DIR' 'claude' @('plugin', 'install', '--scope', 'user')
   Applica 'Codex' '.codex-account' $Codex (Proprieta $plugin 'codex') 'CODEX_HOME' 'codex' @('plugin', 'add')
 }
+if ($script:fallitiPlugin) { exit 1 }
+exit 0

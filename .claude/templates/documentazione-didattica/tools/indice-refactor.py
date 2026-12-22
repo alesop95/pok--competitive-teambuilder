@@ -90,7 +90,7 @@ def componi(righe, racconto):
                 "una modifica manuale sparisce alla prossima esecuzione, e un indice scritto a mano "
                 "è una seconda fonte di verità che diverge dai titoli al primo rinominamento senza "
                 "che nessuno se ne accorga, perché nessuna prova guarda un indice.\n\n")
-    fuori.write("Questo indice risponde alla domanda **\"dov'e' la scheda su X\"**. La domanda "
+    fuori.write("Questo indice risponde alla domanda **\"dov'è la scheda su X\"**. La domanda "
                 "diversa, **\"come si è evoluto il progetto\"**, ha un altro proprietario ed è il "
                 "racconto in `%s`, che collega le stesse schede in ordine narrativo invece che per "
                 "argomento. Nessuno dei due sostituisce l'altro: un indice non racconta niente, e un "

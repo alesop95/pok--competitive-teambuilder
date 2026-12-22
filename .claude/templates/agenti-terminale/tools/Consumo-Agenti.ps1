@@ -8,10 +8,10 @@
   risultato e' che si lavora su una flotta satura mentre un'altra e' ferma, che
   e' precisamente lo spreco che il setup multi-account esiste per evitare.
 
-  Sola lettura. Non chiama nessun servizio esterno: legge i file di sessione che
-  i due agenti tengono gia' sul disco, tramite `ccusage`, che li interpreta senza
-  inviare nulla altrove. Applicazione del principio per cui prima di costruire
-  strumentazione si guarda che cosa il sistema produce gia'.
+  Legge i contatori locali tramite una versione fissata di ccusage, senza
+  inviare sessioni o contatori altrove. Il primo avvio di npx, se manca la versione fissata, scarica
+  il programma; --offline evita il recupero dei prezzi. Prima di costruire
+  strumentazione si guarda che cosa il sistema produce da solo.
 
   ATTENZIONE alla lettura del risultato, perche' e' il punto in cui si sbaglia:
   la colonna in valuta e' NOZIONALE, cioe' quanto quei token costerebbero a
@@ -23,7 +23,7 @@
   Finestra in giorni. Default 1, cioe' oggi.
 
 .PARAMETER Dettaglio
-  Mostra il rapporto completo di ccusage invece del solo riepilogo per radice.
+  Mostra anche i JSON completi letti in precedenza, uno per radice, senza nuove richieste.
 
 .PARAMETER Json
   Emette il riepilogo come JSON, per usarlo da un altro strumento.
@@ -48,6 +48,10 @@ param(
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+# In modalita JSON l'uscita e' letta da un programma come UTF-8: Windows PowerShell 5.1 scrive
+# con la codifica della console, e un messaggio d'errore con un carattere fuori da ASCII rendeva
+# il JSON illeggibile (prova test_schema_sconosciuto_non_diventa_consumo_zero, 2026-12-21).
+if ($Json) { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false }
 
 function Trova($prefisso) {
   @(Get-ChildItem -LiteralPath $env:USERPROFILE -Directory -Filter "$prefisso*" -ErrorAction SilentlyContinue |
@@ -77,67 +81,77 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   exit 1
 }
 
-# Cartella vuota usata per isolare una flotta dall'altra durante la lettura.
-# Non basta che esista: deve AVERE LA FORMA di una radice di agente, altrimenti
-# ccusage non restituisce zero, fallisce. Si creano quindi le sottocartelle che
-# le due flotte si aspettano, vuote.
-$vuoto = Join-Path $env:TEMP 'consumo-agenti-vuoto'
-foreach ($sub in @('', 'projects', 'sessions')) {
-  $q = if ($sub) { Join-Path $vuoto $sub } else { $vuoto }
-  if (-not (Test-Path -LiteralPath $q)) { New-Item -ItemType Directory -Path $q -Force | Out-Null }
+$da = (Get-Date).AddDays(-([Math]::Max($Giorni, 1) - 1)).ToString('yyyyMMdd')
+$pacchettoCcusage = 'ccusage@20.1.3'
+
+if (-not $Json) {
+  Write-Host ''
+  Write-Host ("=== Consumo agenti, dal {0} ({1} giorni) ===" -f $da, $Giorni) -ForegroundColor Cyan
+  Write-Host ''
 }
 
-$da = (Get-Date).AddDays(-([Math]::Max($Giorni, 1) - 1)).ToString('yyyyMMdd')
-
-Write-Host ''
-Write-Host ("=== Consumo agenti, dal {0} ({1} giorni) ===" -f $da, $Giorni) -ForegroundColor Cyan
-Write-Host ''
-
 $righe = @()
+$rapporti = @()
+$erroriConsumo = 0
 foreach ($r in $radici) {
-  # Ogni radice si interroga da sola: ccusage legge i propri file di sessione
-  # nella cartella indicata dalla variabile d'ambiente dell'agente.
-  # L'altra variabile punta a una cartella VUOTA ma ESISTENTE, non a un nome
-  # inventato: ccusage su un percorso inesistente fallisce del tutto invece di
-  # restituire zero, e l'errore si presenta come "nessun dato" indistinguibile
-  # da un consumo nullo.
+  # Il sottocomando sceglie la sola flotta: non servono radici vuote fittizie.
   $vecchioClaude = $env:CLAUDE_CONFIG_DIR
   $vecchioCodex = $env:CODEX_HOME
-  if ($r.Agente -eq 'Claude') { $env:CLAUDE_CONFIG_DIR = $r.Percorso; $env:CODEX_HOME = $vuoto }
-  else { $env:CODEX_HOME = $r.Percorso; $env:CLAUDE_CONFIG_DIR = $vuoto }
+  if ($r.Agente -eq 'Claude') { $env:CLAUDE_CONFIG_DIR = $r.Percorso; $sorgente = 'claude' }
+  else { $env:CODEX_HOME = $r.Percorso; $sorgente = 'codex' }
 
-  $totale = 0
+  $totale = $null
+  $statoConsumo = 'errore'
+  $erroreConsumo = $null
   try {
-    $out = & npx --yes ccusage@latest daily --since $da --json 2>$null | Out-String
-    if ($out -and $out.Trim().StartsWith('{')) {
-      $j = $out | ConvertFrom-Json
-      if ($j.PSObject.Properties.Name -contains 'daily') {
-        foreach ($g in $j.daily) {
-          foreach ($campo in @('inputTokens', 'outputTokens', 'cacheCreationTokens', 'cacheReadTokens')) {
-            if ($g.PSObject.Properties.Name -contains $campo) { $totale += [int64]$g.$campo }
-          }
+    $argomentiCcusage = @('--yes', $pacchettoCcusage, $sorgente, 'daily', '--since', $da, '--json', '--offline')
+    if ($sorgente -eq 'codex') { $argomentiCcusage += '--no-cost' }
+    $out = & 'npx' @argomentiCcusage 2>$null | Out-String
+    if ($LASTEXITCODE -ne 0) { throw ('ccusage ha restituito codice {0}' -f $LASTEXITCODE) }
+    $j = $out | ConvertFrom-Json -ErrorAction Stop
+    if ($null -eq $j -or $j.PSObject.Properties.Name -notcontains 'daily' -or $j.daily -isnot [array]) {
+      throw 'Report ccusage non conforme: manca la lista daily'
+    }
+    $misurato = [int64]0
+    foreach ($g in $j.daily) {
+      foreach ($campo in @('inputTokens', 'outputTokens', 'cacheCreationTokens', 'cacheReadTokens')) {
+        if ($null -eq $g -or $g.PSObject.Properties.Name -notcontains $campo) { throw ('Contatore assente: {0}' -f $campo) }
+        $valore = $g.$campo
+        if (($valore -isnot [int] -and $valore -isnot [long]) -or $valore -lt 0) {
+          throw ('Contatore non valido: {0}' -f $campo)
         }
+        $misurato += [int64]$valore
       }
     }
+    $totale = $misurato
+    $statoConsumo = 'misurato'
+    $rapporti += [pscustomobject]@{ Radice = $r.Nome; Report = $j }
   }
-  catch { $totale = -1 }
-
-  $env:CLAUDE_CONFIG_DIR = $vecchioClaude
-  $env:CODEX_HOME = $vecchioCodex
+  catch { $erroriConsumo++; $erroreConsumo = $_.Exception.Message }
+  finally {
+    $env:CLAUDE_CONFIG_DIR = $vecchioClaude
+    $env:CODEX_HOME = $vecchioCodex
+  }
 
   $righe += [pscustomobject]@{
     Agente = $r.Agente
     Radice = $r.Nome
     Token  = $totale
+    Stato  = $statoConsumo
+    Errore = $erroreConsumo
   }
 }
 
 if ($Json) {
-  $righe | ConvertTo-Json -Depth 3
+  ConvertTo-Json -InputObject @($righe) -Depth 3
+  if ($erroriConsumo) { exit 1 }
   exit 0
 }
 
-$righe | Format-Table -AutoSize
+$righe | Format-Table Agente, Radice, Token, Stato -AutoSize
+foreach ($r in @($righe | Where-Object { $_.Stato -eq 'errore' })) {
+  Write-Host ('{0}: {1}' -f $r.Radice, $r.Errore) -ForegroundColor Yellow
+}
 
 $perAgente = @($righe | Where-Object { $_.Token -gt 0 } | Group-Object Agente |
   ForEach-Object { [pscustomobject]@{ Agente = $_.Name; Token = ($_.Group | Measure-Object Token -Sum).Sum } })
@@ -159,8 +173,11 @@ Write-Host ''
 Write-Host 'Nota di lettura: la valuta in ccusage e NOZIONALE, non e una spesa su un' -ForegroundColor DarkGray
 Write-Host 'piano in abbonamento. Cache Read e contesto riletto, non lavoro nuovo.' -ForegroundColor DarkGray
 if ($Dettaglio) {
-  Write-Host ''
-  Write-Host '=== rapporto completo, tutte le radici insieme ===' -ForegroundColor Cyan
-  & npx --yes ccusage@latest daily --since $da
+  foreach ($rapporto in $rapporti) {
+    Write-Host ('=== rapporto gia letto: {0} ===' -f $rapporto.Radice) -ForegroundColor Cyan
+    $rapporto.Report | ConvertTo-Json -Depth 20
+  }
 }
 Write-Host ''
+if ($erroriConsumo) { exit 1 }
+exit 0

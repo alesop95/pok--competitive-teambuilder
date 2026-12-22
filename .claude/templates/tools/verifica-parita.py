@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -105,7 +106,15 @@ def esegui_prove(radice: Path) -> list[str]:
     for r in m.get("funzionalita") or []:
         for campo in ("prova_claude", "prova_codex"):
             argomenti = [sys.executable if a in ("python", "python3") else a for a in r.get(campo) or []]
-            esito = subprocess.run(argomenti, cwd=str(radice), capture_output=True, text=True, encoding="utf-8", errors="replace")
+            # Ogni prova pytest ha la propria radice temporanea: senza, pytest aggiorna il collegamento
+            # pytest-current della cartella temporanea dell'utente, e un collegamento rimasto da una
+            # corsa precedente e non scrivibile faceva cadere tutte le prove con PermissionError
+            # (misurato il 2026-12-21: collegamento del 16/12, accesso negato anche alla rimozione).
+            with tempfile.TemporaryDirectory(prefix="parita-") as base:
+                ambiente = dict(os.environ)
+                ambiente["PYTEST_ADDOPTS"] = (ambiente.get("PYTEST_ADDOPTS", "") + " --basetemp=" + str(Path(base) / "pt")).strip()
+                esito = subprocess.run(argomenti, cwd=str(radice), capture_output=True, text=True, encoding="utf-8",
+                                       errors="replace", env=ambiente)
             ultima = ((esito.stdout + esito.stderr).strip().splitlines() or [""])[-1]
             print(f"  {'ok   ' if esito.returncode == 0 else 'ROSSO'} {r['id']} {campo[6:]}: {ultima[:150]}")
             if esito.returncode != 0:
@@ -186,4 +195,10 @@ def main(argv=None) -> int:
 
 
 if __name__ == "__main__":
+    # L'uscita di una prova può contenere caratteri che la console cp1252 di Windows non ha: senza
+    # questo la stampa del riepilogo cadeva con UnicodeEncodeError e la verifica risultava rossa
+    # per la console, non per la parità (osservato il 2026-12-21).
+    for flusso in (sys.stdout, sys.stderr):
+        if hasattr(flusso, "reconfigure"):
+            flusso.reconfigure(errors="replace")
     sys.exit(main())

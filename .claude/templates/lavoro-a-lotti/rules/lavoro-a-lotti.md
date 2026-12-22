@@ -44,6 +44,10 @@ Un ciclo che chiama un servizio esterno per molti elementi tratta ogni falliment
 
 Ogni ciclo che chiama un servizio esterno porta quindi un interruttore. Dopo un numero piccolo e dichiarato di fallimenti consecutivi riconducibili al canale il ciclo si ferma, lascia nello stato di partenza gli elementi che non ha tentato invece di marcarli in errore, e dichiara perché si è fermato. La soglia si conta sui fallimenti consecutivi e non sul totale, perché un corpus difficile produce legittimamente molti errori sparsi senza che il canale abbia niente che non va. E le due classi si distinguono sul tipo dell'errore e non sul suo testo, perché un messaggio di sistema cambia con la lingua della macchina.
 
+## Lotti di verifica sulle fonti
+
+Prima di usare il modello sull'intera coda, prova con lo stesso schema un'affermazione sostenuta, una contraddetta e un dettaglio plausibile assente dalla fonte. Chiedi un esito per identificativo dell'affermazione. Quando il modello la ritiene sostenuta, verifica che il riferimento restituito appartenga agli estratti assegnati a quell'affermazione. Conserva l'esito della lettura e quello del controllo dei riferimenti, così ogni rapporto rende visibili i punti che richiedono un'altra verifica.
+
 ## Prima di cominciare, tre domande
 
 Quanti elementi, e quanto costa uno **misurato** e non assunto.
