@@ -1,0 +1,24 @@
+#!/bin/sh
+# Passo di sistema del pre-commit: la revisione del codice prima di una milestone (regola
+# .claude/rules/revisione-del-codice.md, decisione del proprietario del 2026-12-22). Confronta i
+# file di codice in stage con il registro dell'ultima revisione e avvisa per quelli che nessuna
+# revisione ha visto o che sono cambiati dopo. Avvisa e non blocca, sempre.
+
+root=$(git rev-parse --show-toplevel)
+py="${PYTHON_CMD:-}"
+if [ -z "$py" ]; then
+    for candidate in python3 python; do
+        if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c 'import sys' >/dev/null 2>&1; then
+            py="$candidate"
+            break
+        fi
+    done
+fi
+[ -n "$py" ] || exit 0
+for cartella in tools .claude/templates/tools; do
+    if [ -f "$root/$cartella/revisione-registro.py" ]; then
+        "$py" "$root/$cartella/revisione-registro.py" --radice "$root" controlla --stage
+        exit 0
+    fi
+done
+exit 0

@@ -2,15 +2,24 @@
 
 <!-- generato da allinea-dal-template.py -->
 
-Commit a monte: `ca54c17970ccd5a5a6be54ac32a54d729375d339`. File interessati dalla passata: 5. Commit e push del progetto restano manuali.
+Commit a monte: `524d5a8a3b11e7596f7429339b0f2298f8415347`. File interessati dalla passata: 14. Commit e push del progetto restano manuali.
 
 | Esito | File |
 |---|---|
-| VECCHIO | `.claude/templates/lezioni-recepite.json` |
-| VECCHIO | `.claude/templates/memoria-di-progetto/tools/lint-memoria.py` |
-| VECCHIO | `.claude/templates/tools/verifica-parita.py` |
-| VECCHIO | `.claude/templates/tools/verifica-ripresa.py` |
-| VECCHIO | `tools/verifica-ripresa.py` |
+| NUOVO | `.claude/rules/revisione-del-codice.md` |
+| VECCHIO | `.claude/skills/analisi-codice/SKILL.md` |
+| VECCHIO | `.claude/templates/PACKAGES.md` |
+| VECCHIO | `.claude/templates/analisi-codice/README.md` |
+| NUOVO | `.claude/templates/analisi-codice/tests/test-report-universale.py` |
+| NUOVO | `.claude/templates/analisi-codice/tools/report-universale.py` |
+| VECCHIO | `.claude/templates/analisi-codice/tools/ricerca.py` |
+| VECCHIO | `.claude/templates/parita-client.json` |
+| NUOVO | `.claude/templates/plugin-progetto.json` |
+| NUOVO | `.claude/templates/readme-sync/githooks/pre-commit.d/revisione` |
+| VECCHIO | `.claude/templates/tools/allinea-dal-template.py` |
+| VECCHIO | `.claude/templates/tools/memoria-sessione.py` |
+| NUOVO | `.claude/templates/tools/revisione-registro.py` |
+| NUOVO | `.claude/templates/tools/tests/test_plugin_progetto.py` |
 
 Conflitti ancora da risolvere: 0.
 

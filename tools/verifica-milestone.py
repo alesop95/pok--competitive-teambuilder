@@ -121,7 +121,7 @@ def controlla(root, data):
                         + str(len(consegnati)) + " file")
     data["conferma_aree"] = len(data["paths"]) > 10 or len(groups) > 1
     if data.get("fuori_perimetro"):
-        warnings.append("Lavoro fuori perimetro conservato: " + repr(data["fuori_perimetro"]))
+        warnings.append(f"Lavoro fuori perimetro conservato: {len(data['fuori_perimetro'])} file")
     if len(data["paths"]) > 10 or len(groups) > 1:
         warnings.append("Il messaggio deve descrivere tutte le aree: " + ", ".join(f"{k}: {v}" for k, v in sorted(groups.items())))
     master = ".claude/context/studio-didattico-master.md"
@@ -155,6 +155,27 @@ def verifica_risoluzioni_index(root):
             raise ValueError("la risoluzione e il contenuto fuso non sono nello stesso commit: " + name)
 
 
+def stage_da_elenco(root, percorsi, prova=False):
+    if not percorsi or any("\0" in p for p in percorsi):
+        raise ValueError("perimetro non valido per lo stage")
+    comando = ["git", "-C", str(root), "--literal-pathspecs", "add", "-A",
+               "--pathspec-from-file=-", "--pathspec-file-nul"]
+    if prova:
+        comando.append("--dry-run")
+    risultato = subprocess.run(comando, input="".join(p + "\0" for p in percorsi).encode("utf-8"),
+                               capture_output=True)
+    if risultato.returncode:
+        raise ValueError("stage Git fallito: " + risultato.stderr.decode("utf-8", "replace").strip())
+    if prova:
+        return risultato.stdout
+    dati = git(root, "diff", "--cached", "--no-renames", "--name-only", "-z")
+    staged = {p.decode("utf-8") for p in dati.split(b"\0") if p}
+    attesi = set(percorsi)
+    if staged != attesi:
+        raise ValueError(f"stage diverso dal perimetro: {len(attesi - staged)} mancanti, "
+                         f"{len(staged - attesi)} in più. Verificare lo stage prima del commit")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--radice", default=".")
@@ -163,7 +184,10 @@ def main():
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--paths0", action="store_true")
     parser.add_argument("--stage-risoluzioni", action="store_true")
+    parser.add_argument("--prepara-stage", action="store_true", help="mette in stage i file della conferma verificata")
     args = parser.parse_args()
+    if args.prepara_stage and not args.verifica:
+        parser.error("--prepara-stage richiede --verifica e il suo inventario confermato")
     try:
         root = Path(args.radice).resolve()
         if args.stage_risoluzioni:
@@ -176,6 +200,8 @@ def main():
             keys = ("head", "paths", "files", "staged")
             if any(data.get(key) != expected.get(key) for key in keys):
                 raise ValueError("file cambiati dopo l'anteprima: ripetere controlli e conferma")
+        if args.prepara_stage:
+            stage_da_elenco(root, data["paths"])
         if args.snapshot:
             Path(args.snapshot).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
         if args.paths0:

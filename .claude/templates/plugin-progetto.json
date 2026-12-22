@@ -1,0 +1,14 @@
+{
+  "_nota": "Plugin che ogni progetto istanziato dichiara nel proprio .claude/settings.json, cosi' Claude Code li propone a chi apre il progetto su qualunque macchina o account. Li fonde allinea-dal-template.py (passo 8c): aggiunge marketplace e plugin mancanti, non tocca un plugin che il progetto ha messo a false. Decisione del proprietario del 2026-12-22: il filone qualita' del codice attivo in tutti i progetti. Le schede dei plugin stanno in PACKAGES.md, sezione Sviluppo, qualita' e revisione del codice.",
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {"source": {"source": "github", "repo": "anthropics/claude-plugins-official"}},
+    "ponytail": {"source": {"source": "github", "repo": "DietrichGebert/ponytail"}},
+    "karpathy-skills": {"source": {"source": "github", "repo": "multica-ai/andrej-karpathy-skills"}}
+  },
+  "enabledPlugins": [
+    "superpowers@claude-plugins-official",
+    "code-simplifier@claude-plugins-official",
+    "ponytail@ponytail",
+    "andrej-karpathy-skills@karpathy-skills"
+  ]
+}

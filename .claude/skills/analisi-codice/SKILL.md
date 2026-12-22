@@ -31,3 +31,5 @@ Si chiude con `python T/ricerca.py genera <nome>`, che esegue i controlli e rifi
 ## Che cosa non si fa
 
 Non si afferma "compare solo in" senza dire su quali sorgenti si è cercato. Non si cita una riga senza il link fissato a un commit, perché un link al ramo cambia sotto chi lo legge. Non si apre il contenuto di chiavi, credenziali o file di accesso che i repository del sistema contengono: se ne dichiara la presenza nella sezione sulla sicurezza e basta.
+
+Per le nuove raccolte che adottano il formato universale descrivere le evidenze con la stessa struttura in ogni fascicolo. Dichiarare `formato_report` in `ricerca.json` e seguire l'ordine del pacchetto. Sotto Architettura usare i quattro livelli Dati, Logica, Sicurezza e Interfaccia. Collegare l'evidenza accanto alla conclusione anche nella sintesi e indicare la verifica concreta quando un livello resta da ricostruire. Nella storia distinguere la revisione consultata dalle modifiche attribuite alle righe.

@@ -339,6 +339,16 @@ def autotest():
     return 1 if fallite else 0
 
 
+def formato_report(cartella):
+    configurazione = cartella / "ricerca.json"
+    if not configurazione.is_file():
+        return None, {}
+    conf = json.loads(configurazione.read_text(encoding="utf-8"))
+    if conf.get("formato_report") != "universale":
+        return None, {}
+    return runpy.run_path(str(trova("report-universale.py"))), conf.get("etichette_report", {})
+
+
 def componi(cartella):
     """La pagina della ricerca: l'analisi con la mappa come macro-sezione, prima delle Note.
 
@@ -349,8 +359,12 @@ def componi(cartella):
     mappa = cartella / "mappa.md"
     if mappa.exists():
         blocco = mappa.read_text(encoding="utf-8").strip() + "\n\n"
-        m = re.search(r"^## Note\b", testo, re.M)
-        testo = testo[:m.start()] + blocco + testo[m.start():] if m else testo.rstrip("\n") + "\n\n" + blocco
+        formato, _ = formato_report(cartella)
+        if formato:
+            testo = formato["integra_mappa"](testo, blocco)
+        else:
+            m = re.search(r"^## Note\b", testo, re.M)
+            testo = testo[:m.start()] + blocco + testo[m.start():] if m else testo.rstrip("\n") + "\n\n" + blocco
     composta = cartella / ".pagina.md"
     composta.write_text(testo, encoding="utf-8")
     return composta
@@ -365,6 +379,13 @@ def impatti_mancanti(cartella):
 def controlla(cartella):
     """Esegue tutti i controlli sui .md della ricerca e sulla pagina composta. Torna i problemi."""
     problemi = impatti_mancanti(cartella)
+    formato, etichette = formato_report(cartella)
+    if formato:
+        try:
+            righe = (cartella / "analisi.md").read_text(encoding="utf-8-sig").splitlines()
+            formato["verifica"](righe, etichette)
+        except (OSError, ValueError) as errore:
+            return problemi + [f"Formato universale: {errore}"]
     nomi = nomi_riservati()
     for f in [cartella / "ricerca.json"] + [cartella / f"{n}.md" for n in PAGINE]:
         if f.exists():

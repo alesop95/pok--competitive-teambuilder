@@ -474,6 +474,25 @@
         "memoria-sessione",
         "codex"
       ]
+    },
+    {
+      "id": "formato-report-universale",
+      "nome": "Formato universale dei report di analisi",
+      "claude": "Stessa CLI ricerca.py genera e stesso controllo del formato dichiarato.",
+      "codex": "Stessa CLI ricerca.py genera e stesso controllo del formato dichiarato.",
+      "wrapper": false,
+      "prova_claude": [
+        "python",
+        "-B",
+        ".claude/templates/analisi-codice/tests/test-report-universale.py",
+        "claude"
+      ],
+      "prova_codex": [
+        "python",
+        "-B",
+        ".claude/templates/analisi-codice/tests/test-report-universale.py",
+        "codex"
+      ]
     }
   ],
   "copertura_speciale": {
@@ -551,6 +570,7 @@
     ".claude/templates/tools/lint-strumenti.py",
     ".claude/templates/tools/misura-istruzioni.py",
     ".claude/templates/tools/presidio-segreti.py",
+    ".claude/templates/tools/revisione-registro.py",
     ".claude/templates/tools/render-diagrams.mjs",
     ".claude/templates/tools/retro-segnali.py",
     ".claude/templates/tools/riferimento.py",

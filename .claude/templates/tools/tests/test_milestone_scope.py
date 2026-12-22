@@ -155,3 +155,27 @@ def test_delivery_folder_entry_covers_generated_adapters(repo):
 def test_unreadable_delivery_marker_does_not_stop_a_closure(repo):
     milestone.file_marcatore(repo).write_text("{non json", encoding="utf-8")
     assert milestone.controlla(repo, milestone.inventario(repo))["paths"] == ["uno.txt"]
+
+
+def test_stage_of_a_large_scope_beyond_windows_command_line_limit(repo):
+    # L-006 di un progetto istanziato, 2026-12-22: 723 percorsi passati a git add come argomenti
+    # facevano una riga di 40.863 caratteri e Windows rifiutava la chiamata (limite 32.767).
+    # Lo stage passa i percorsi su stdin, delimitati da NUL, e verifica che coincida col perimetro.
+    cartella = repo / ("cartella-con-un-nome-volutamente-lungo-" * 2)
+    cartella.mkdir()
+    percorsi = []
+    for i in range(800):
+        f = cartella / f"file-numero-{i:04d}-con-nome-lungo-per-superare-il-limite.txt"
+        f.write_text(f"{i}\n", encoding="utf-8")
+        percorsi.append(f.relative_to(repo).as_posix())
+    percorsi.append("uno.txt")
+    assert sum(len(p) + 1 for p in percorsi) > 32767
+    milestone.stage_da_elenco(repo, percorsi)
+    staged = set(git(repo, "diff", "--cached", "--name-only").decode().split())
+    assert staged == set(percorsi)
+
+
+def test_stage_refuses_when_result_differs_from_scope(repo):
+    (repo / "uno.txt").write_text("prima\n", encoding="utf-8")  # niente da mettere in stage
+    with pytest.raises(ValueError, match="stage diverso dal perimetro"):
+        milestone.stage_da_elenco(repo, ["uno.txt"])

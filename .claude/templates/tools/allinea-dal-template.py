@@ -995,6 +995,82 @@ def main():
             esiti.append({"file": rel_set, "template": None, "esito": "CONFLITTO",
                           "nota": f"settings.json non leggibile ({e}): aggancio a memoria-sessione non fuso"})
 
+    # 8c. i plugin del filone qualita' del codice, dichiarati nel progetto e non nell'account, cosi'
+    # che Claude Code li proponga a chi apre il progetto su qualunque macchina. Decisione del
+    # proprietario del 2026-12-22. Si aggiungono marketplace e plugin mancanti; un plugin che il
+    # progetto ha messo a false resta spento, perche' e' una scelta sua. Il passo legge il
+    # settings.json gia' fuso dal passo 8b, se c'e', cosi' i due passi non si scavalcano.
+    dichiarati = tpl / ".claude/templates/plugin-progetto.json"
+    if dichiarati.is_file():
+        rel_set = ".claude/settings.json"
+        dest_set = prj / rel_set
+        prec = next((e for e in esiti if e.get("file") == rel_set and "_dati" in e), None)
+        try:
+            base = (prec["_dati"].decode("utf-8") if prec else
+                    dest_set.read_bytes().decode("utf-8-sig") if dest_set.is_file() else "")
+            dati = json.loads(base) if base.strip() else {}
+            voluti = json.loads(dichiarati.read_text(encoding="utf-8"))
+            prima = json.dumps(dati, sort_keys=True)
+            mercati = dati.setdefault("extraKnownMarketplaces", {})
+            for nome, sorgente in voluti.get("extraKnownMarketplaces", {}).items():
+                mercati.setdefault(nome, sorgente)
+            attivi = dati.setdefault("enabledPlugins", {})
+            for plugin in voluti.get("enabledPlugins", []):
+                attivi.setdefault(plugin, True)
+            if json.dumps(dati, sort_keys=True) != prima:
+                nuovo = (json.dumps(dati, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+                if prec:
+                    prec["_dati"] = nuovo
+                    prec["nota"] = prec.get("nota", "") + "; plugin del filone qualita' del codice"
+                else:
+                    esiti.append({"file": rel_set, "template": None,
+                                  "esito": "VECCHIO" if dest_set.is_file() else "NUOVO", "_dati": nuovo,
+                                  "nota": "plugin del filone qualita' del codice"})
+        except (ValueError, UnicodeDecodeError) as e:
+            esiti.append({"file": rel_set, "template": None, "esito": "CONFLITTO",
+                          "nota": f"settings.json non leggibile ({e}): plugin non fusi"})
+        # Lo stesso elenco per Codex, che legge marketplace e plugin da .codex/config.toml del
+        # progetto fidato (provato il 2026-12-22 con Codex 0.172: dopo `codex plugin marketplace
+        # upgrade` i quattro plugin risultano installati e attivi). Si scrive un blocco delimitato;
+        # il resto del file resta del progetto, e una tabella che il progetto definisce gia' fuori
+        # dal blocco non si ripete, perche' TOML non ammette tabelle doppie.
+        try:
+            voluti = json.loads(dichiarati.read_text(encoding="utf-8"))
+            rel_cx = ".codex/config.toml"
+            dest_cx = prj / rel_cx
+            grezzo = dest_cx.read_bytes().decode("utf-8-sig") if dest_cx.is_file() else ""
+            nl = "\r\n" if "\r\n" in grezzo else "\n"
+            testo = grezzo.replace("\r\n", "\n")
+            INIZIO, FINE = "# >>> plugin-progetto: generato dal template, non modificare", "# <<< plugin-progetto"
+            fuori = testo
+            if INIZIO in testo and FINE in testo:
+                i, j = testo.index(INIZIO), testo.index(FINE) + len(FINE)
+                fuori = testo[:i] + testo[j:]
+            righe = [INIZIO]
+            for nome, sorgente in voluti.get("extraKnownMarketplaces", {}).items():
+                repo = (sorgente.get("source") or {}).get("repo")
+                if repo and f"[marketplaces.{nome}]" not in fuori:
+                    righe += ["", f"[marketplaces.{nome}]", 'source_type = "git"',
+                              f'source = "https://github.com/{repo}.git"']
+            for plugin in voluti.get("enabledPlugins", []):
+                if f'[plugins."{plugin}"]' not in fuori:
+                    righe += ["", f'[plugins."{plugin}"]', "enabled = true"]
+            righe.append(FINE)
+            blocco = "\n".join(righe) + "\n"
+            if INIZIO in testo and FINE in testo:
+                i, j = testo.index(INIZIO), testo.index(FINE) + len(FINE)
+                nuovo_cx = testo[:i] + blocco.rstrip("\n") + testo[j:]
+            else:
+                nuovo_cx = (testo.rstrip("\n") + "\n\n" if testo.strip() else "") + blocco
+            if nuovo_cx != testo:
+                esiti.append({"file": rel_cx, "template": None,
+                              "esito": "VECCHIO" if dest_cx.is_file() else "NUOVO",
+                              "_dati": nuovo_cx.replace("\n", nl).encode("utf-8"),
+                              "nota": "plugin del filone qualita' del codice per Codex"})
+        except (OSError, UnicodeDecodeError, ValueError) as e:
+            esiti.append({"file": ".codex/config.toml", "template": None, "esito": "CONFLITTO",
+                          "nota": f".codex/config.toml non leggibile ({e}): plugin per Codex non scritti"})
+
     # applicazione
     if a.applica:
         for e in esiti:

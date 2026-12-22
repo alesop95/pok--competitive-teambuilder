@@ -42,6 +42,11 @@ from pathlib import Path
 
 PRIVATO = Path("_notes") / "sicurezza"
 ECCEZIONI = PRIVATO / "segreti-eccezioni.txt"
+# Gli esempi dell'autotest stanno in questo stesso file, che l'allineamento porta in ogni progetto:
+# senza questa eccezione il primo commit di un progetto che lo riceve si ferma sui propri esempi,
+# come il 2026-12-22 in due progetti che non avevano ancora le eccezioni private. Vale solo per
+# questo file e solo per queste impronte; l'autotest controlla che coincidano con gli esempi.
+ESEMPI_PROPRI = {"779510db4eacad41", "811b5116d2a5e64a", "a076b1280ca2d050", "b1e29d1341159914", "c12d7eb8c5bfadf5"}
 IGNORA_GITLEAKS = PRIVATO / "gitleaksignore"
 
 PAROLA_SEGRETO = (r"(?:password|passwd|pwd|passphrase|parola\s+d['\u2019]ordine|client[_\s-]?secret"
@@ -135,7 +140,8 @@ def forme(radice: Path, storia: bool) -> list[tuple[str, str, str]]:
             for m in espr.finditer(testo):
                 v = m.group("v")
                 tra_apici = m.start("v") > 0 and testo[m.start("v") - 1] in "\"'`"
-                if e_valore_vero(v, regola, tra_apici) and impronta(regola, v) not in accettate:
+                proprio = dove.split("@", 1)[0].endswith("presidio-segreti.py") and impronta(regola, v) in ESEMPI_PROPRI
+                if e_valore_vero(v, regola, tra_apici) and impronta(regola, v) not in accettate and not proprio:
                     trovati.append((regola, dove, impronta(regola, v)))
     return trovati
 
@@ -238,6 +244,15 @@ def autotest() -> int:
         for d in json.loads((radice / PRIVATO / "gitleaks-stage.json").read_text(encoding="utf-8") or "[]"):
             if pat in json.dumps(d):
                 errori.append("il rapporto contiene il valore: --redact non ha funzionato")
+    propri = set()
+    for testo in Path(__file__).read_text(encoding="utf-8").splitlines():
+        for regola, espr in REGOLE:
+            for m in espr.finditer(testo):
+                v = m.group("v")
+                if e_valore_vero(v, regola, m.start("v") > 0 and testo[m.start("v") - 1] in "\"'`"):
+                    propri.add(impronta(regola, v))
+    if propri != ESEMPI_PROPRI:
+        errori.append("gli esempi di questo file non coincidono con ESEMPI_PROPRI: %s" % sorted(propri ^ ESEMPI_PROPRI))
     for e in errori:
         print("autotest: " + e)
     if not errori:

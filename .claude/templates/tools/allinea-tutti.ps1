@@ -21,7 +21,8 @@ La corsa ha tre fasi.
    storia git e non da un singolo progetto. Le righe cosi riconosciute si passano
    allo strumento, che a quel punto aggiorna come SUPERATO una copia la cui sola
    differenza sono righe di quel tipo. Il consenso si calcola sui progetti
-   trovati in questa corsa: con -Solo su pochi progetti vale di meno.
+   trovati in questa corsa; con -Solo si aggiungono le righe comuni dell'ultima
+   corsa che le aveva calcolate, perche su pochi progetti il consenso non si forma.
 
 3. Seconda misura con il consenso e, con -Applica, scrittura dove tutte le
    guardie passano, seguita dalla verifica del risultato.
@@ -598,6 +599,23 @@ try {
   }
   $comuni = @{}
   foreach ($k in $conteggio.Keys) { if ($conteggio[$k] -ge $Consenso) { $t = $testi[$k]; if (-not $comuni.ContainsKey($t[0])) { $comuni[$t[0]] = New-Object System.Collections.ArrayList }; [void]$comuni[$t[0]].Add($t[1]) } }
+  # Con -Solo i progetti sono pochi e il consenso non si forma: il 2026-12-22, su tre progetti, righe
+  # che la corsa completa classificava SUPERATO sono tornate CONFLITTO. Si aggiungono quindi le righe
+  # comuni dell'ultima corsa che le aveva calcolate: una riga anteriore alla storia del template resta
+  # tale anche quando questa corsa guarda pochi progetti.
+  if ($Solo) {
+    $precedente = Get-ChildItem -LiteralPath (Join-Path $base 'corse') -Directory -ErrorAction SilentlyContinue |
+      Where-Object { $_.FullName -ne $dirCorsa -and (Test-Path -LiteralPath (Join-Path $_.FullName 'righe-comuni.json')) } |
+      Sort-Object Name -Descending | Select-Object -First 1
+    if ($precedente) {
+      $vecchie = Leggi-Json (Join-Path $precedente.FullName 'righe-comuni.json')
+      foreach ($pr in @($vecchie.PSObject.Properties)) {
+        if (-not $comuni.ContainsKey($pr.Name)) { $comuni[$pr.Name] = New-Object System.Collections.ArrayList }
+        foreach ($r in @($pr.Value)) { if (-not $comuni[$pr.Name].Contains($r)) { [void]$comuni[$pr.Name].Add($r) } }
+      }
+      Log "consenso: con -Solo aggiunte le righe comuni della corsa $($precedente.Name)"
+    }
+  }
   if ($comuni.Count) {
     [System.IO.File]::WriteAllText($fileComuni, ($comuni | ConvertTo-Json -Depth 3), $utf8)
     foreach ($h in @($tplRemoti.Keys)) {

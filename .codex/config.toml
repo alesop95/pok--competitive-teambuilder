@@ -1,0 +1,26 @@
+# >>> plugin-progetto: generato dal template, non modificare
+
+[marketplaces.claude-plugins-official]
+source_type = "git"
+source = "https://github.com/anthropics/claude-plugins-official.git"
+
+[marketplaces.ponytail]
+source_type = "git"
+source = "https://github.com/DietrichGebert/ponytail.git"
+
+[marketplaces.karpathy-skills]
+source_type = "git"
+source = "https://github.com/multica-ai/andrej-karpathy-skills.git"
+
+[plugins."superpowers@claude-plugins-official"]
+enabled = true
+
+[plugins."code-simplifier@claude-plugins-official"]
+enabled = true
+
+[plugins."ponytail@ponytail"]
+enabled = true
+
+[plugins."andrej-karpathy-skills@karpathy-skills"]
+enabled = true
+# <<< plugin-progetto

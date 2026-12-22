@@ -417,9 +417,6 @@ if ($cambi.Count -gt 0) {
         Write-Host "Identita' git locale non impostata (skill identita-git): impostare user.name e user.email del repository e rilanciare." -ForegroundColor Red
         exit 1
     }
-    Write-Host "   $($cambi.Count) file  ->  `"$Messaggio`""
-    Write-Host "   autore: $nome <$email>"
-
     $perimetro = Trova "verifica-milestone.py"
     if (-not $perimetro -and (Test-Path ".claude/templates/tools/verifica-milestone.py")) { $perimetro = ".claude/templates/tools/verifica-milestone.py" }
     if (-not $perimetro -and (Test-Path (Join-Path $PSScriptRoot "verifica-milestone.py"))) { $perimetro = Join-Path $PSScriptRoot "verifica-milestone.py" }
@@ -428,6 +425,8 @@ if ($cambi.Count -gt 0) {
     $inventario = & $python $perimetro --radice $Radice --snapshot $snapshot --json
     if ($LASTEXITCODE -ne 0) { exit 1 }
     $anteprima = $inventario | ConvertFrom-Json
+    Write-Host "   $(@($anteprima.paths).Count) file  ->  `"$Messaggio`""
+    Write-Host "   autore: $nome <$email>"
     foreach ($avviso in $anteprima.warnings) { Write-Host "   AVVISO: $avviso" -ForegroundColor Yellow }
     if ($anteprima.conferma_aree) {
         $confermaAree = Read-Host "   Il messaggio descrive tutti i file e le aree mostrate? [s/N]"
@@ -435,15 +434,13 @@ if ($cambi.Count -gt 0) {
     }
 
     if (-not $Si) {
-        $azione = if ($NoPush) { "Committo tutto, senza push," } else { "Committo tutto e pusho" }
+        $azione = if ($NoPush) { "Committo i file nel perimetro, senza push," } else { "Committo i file nel perimetro e pusho" }
         $r = Read-Host "   $azione su '$ramo'? [s/N]"
         if ($r -notmatch '^(s|si|y|yes)$') { Write-Host "Annullato: niente e' stato committato." -ForegroundColor Yellow; exit 1 }
     }
 
-    & $python $perimetro --radice $Radice --verifica $snapshot
-    if ($LASTEXITCODE -ne 0) { exit 1 }
-    & git add -A -- @($anteprima.paths)
-    if ($LASTEXITCODE -ne 0) { Write-Host "Stage fallito: niente e' stato committato." -ForegroundColor Red; exit 1 }
+    & $python $perimetro --radice $Radice --verifica $snapshot --prepara-stage
+    if (-not $? -or $LASTEXITCODE -ne 0) { Write-Host "Stage fallito: niente e' stato committato." -ForegroundColor Red; exit 1 }
     & $python $perimetro --radice $Radice --stage-risoluzioni
     if ($LASTEXITCODE -ne 0) { Write-Host "Risoluzione incoerente: stage conservato per la revisione."; exit 1 }
     # Dal 2026-10-21: nessun identificativo personale nei file in stage ne' nell'identita' del commit,
